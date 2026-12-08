@@ -1,0 +1,29 @@
+{
+  "name": "nullshield",
+  "version": "1.0.0",
+  "description": "PingHost | Moderação - bot de moderacao inteligente para Discord (anti-raid, anti-nuke, automod, sistema de strikes e logs)",
+  "main": "src/index.js",
+  "scripts": {
+    "start": "node src/index.js",
+    "dev": "node --watch src/index.js",
+    "commands": "node src/index.js --register-commands"
+  },
+  "keywords": [
+    "discord",
+    "moderation",
+    "bot",
+    "anti-raid",
+    "anti-nuke",
+    "automod"
+  ],
+  "author": "",
+  "license": "MIT",
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "dependencies": {
+    "discord.js": "^14.16.3",
+    "dotenv": "^16.4.5",
+    "express": "^5.2.1"
+  }
+}

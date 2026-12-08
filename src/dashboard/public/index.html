@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PingHost | Moderação — Dashboard</title>
+<style>
+  :root {
+    --bg: #0f1117; --panel: #171a22; --panel2: #1e222d; --border: #2a2f3d;
+    --text: #e6e8ee; --muted: #9aa3b2; --accent: #5865f2; --green: #23a55a;
+    --red: #f23f43; --orange: #faa61a;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: 'Segoe UI', system-ui, sans-serif; }
+  a { color: var(--accent); text-decoration: none; }
+  .wrap { display: flex; min-height: 100vh; }
+
+  /* Sidebar */
+  .sidebar { width: 230px; background: var(--panel); border-right: 1px solid var(--border); padding: 16px 0; }
+  .brand { padding: 0 16px 16px; font-weight: 700; font-size: 15px; border-bottom: 1px solid var(--border); margin-bottom: 8px; }
+  .brand small { display: block; color: var(--muted); font-weight: 400; font-size: 12px; margin-top: 2px; }
+  .nav a { display: block; padding: 9px 16px; color: var(--muted); font-size: 14px; border-left: 3px solid transparent; }
+  .nav a:hover { color: var(--text); background: var(--panel2); }
+  .nav a.active { color: var(--text); border-left-color: var(--accent); background: var(--panel2); }
+
+  .main { flex: 1; padding: 24px 32px; overflow-y: auto; }
+  h1 { font-size: 20px; margin-bottom: 4px; }
+  .sub { color: var(--muted); font-size: 13px; margin-bottom: 20px; }
+
+  /* Status bar */
+  .statusbar { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 20px; }
+  .stat { background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: 12px 16px; min-width: 120px; }
+  .stat .v { font-size: 18px; font-weight: 700; }
+  .stat .l { font-size: 12px; color: var(--muted); }
+
+  /* Panels */
+  .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; margin-bottom: 18px; overflow: hidden; }
+  .panel h2 { font-size: 14px; padding: 12px 16px; border-bottom: 1px solid var(--border); background: var(--panel2); }
+  .panel .body { padding: 14px 16px; }
+
+  /* Forms */
+  .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid #232734; }
+  .row:last-child { border-bottom: none; }
+  .row label { font-size: 13px; }
+  .row .hint { display: block; color: var(--muted); font-size: 11px; margin-top: 2px; }
+  input[type=number], input[type=text], select {
+    background: var(--panel2); border: 1px solid var(--border); color: var(--text);
+    padding: 6px 10px; border-radius: 6px; font-size: 13px; min-width: 160px;
+  }
+  select.channel { max-width: 260px; }
+
+  /* Toggle */
+  .switch { position: relative; width: 40px; height: 22px; flex-shrink: 0; }
+  .switch input { opacity: 0; width: 0; height: 0; }
+  .slider { position: absolute; inset: 0; background: #333845; border-radius: 22px; transition: .2s; cursor: pointer; }
+  .slider:before { content: ''; position: absolute; width: 16px; height: 16px; left: 3px; top: 3px; background: #fff; border-radius: 50%; transition: .2s; }
+  .switch input:checked + .slider { background: var(--green); }
+  .switch input:checked + .slider:before { transform: translateX(18px); }
+
+  /* Buttons */
+  .btn { background: var(--accent); color: #fff; border: 0; padding: 9px 18px; border-radius: 7px; font-size: 13px; cursor: pointer; }
+  .btn:hover { filter: brightness(1.1); }
+  .btn.red { background: var(--red); }
+  .btn.green { background: var(--green); }
+  .btn.gray { background: #333845; }
+  .btn.sm { padding: 5px 10px; font-size: 12px; }
+
+  /* Save bar */
+  .savebar { position: sticky; bottom: 0; background: var(--panel2); border-top: 1px solid var(--border); padding: 12px; display: flex; gap: 10px; align-items: center; }
+  .savebar .msg { font-size: 13px; color: var(--green); }
+
+  /* Login */
+  .login { max-width: 340px; margin: 80px auto; background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 28px; }
+  .login h1 { font-size: 18px; margin-bottom: 16px; }
+  .login input { width: 100%; margin-bottom: 12px; }
+  .login .err { color: var(--red); font-size: 13px; margin-top: 8px; }
+
+  /* Logs table */
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid #232734; vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; font-size: 12px; }
+  .tag { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 11px; font-weight: 600; }
+  .tag-delete { background: #f23f4322; color: #ff7b7e; }
+  .tag-edit { background: #5865f222; color: #8b93ff; }
+  .tag-automodHit { background: #faa61a22; color: #ffc25e; }
+  .tag-moderation { background: #23a55a22; color: #5fd68f; }
+  .tag-raid, .tag-nuke { background: #f23f4322; color: #ff7b7e; }
+  .tag-memberJoin { background: #23a55a22; color: #5fd68f; }
+  .tag-memberLeave { background: #333845; color: #c7cdd9; }
+  .tag-logTamper { background: #5865f222; color: #8b93ff; }
+  .mono { font-family: monospace; font-size: 12px; color: var(--muted); }
+  .empty { color: var(--muted); font-size: 13px; padding: 16px; text-align: center; }
+  .guildsel { margin-bottom: 20px; display: flex; gap: 10px; align-items: center; }
+  .err { color: var(--red); }
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<script>
+const $ = (sel) => document.querySelector(sel);
+
+// ----- Esquema de configuracao (data-driven) -----
+const SECTIONS = [
+  { id: 'channels', icon: '🔧', title: 'Canais e Cargos',
+    fields: [
+      { path: 'logChannelId', label: 'Log de eventos (msgs deletadas, editadas, entradas/saidas)', type: 'channel' },
+      { path: 'modLogChannelId', label: 'Log de moderacao (acoes dos moderadores)', type: 'channel' },
+      { path: 'autoDeleteChannelId', label: 'Auto-delete (apaga todas as mensagens do canal)', type: 'channel' },
+      { path: 'modRoleId', label: 'Cargo de moderador', type: 'role' },
+      { path: 'adminRoleId', label: 'Cargo de administrador', type: 'role' },
+      { path: 'verifiedRoleId', label: 'Cargo verificado (apos verificacao)', type: 'role' },
+      { path: 'quarantineRoleId', label: 'Cargo de quarentena', type: 'role' }
+    ] },
+  { id: 'automod', icon: '🛡️', title: 'Automod — filtros de mensagem',
+    fields: [
+      { path: 'automod.enabled', label: 'Automod (todos os filtros)', type: 'toggle' },
+      { path: 'automod.spam.enabled', label: 'Anti-spam', type: 'toggle' },
+      { path: 'automod.spam.maxMessages', label: 'Anti-spam: max. de mensagens na janela', type: 'number' },
+      { path: 'automod.spam.windowSec', label: 'Anti-spam: janela (segundos)', type: 'number' },
+      { path: 'automod.spam.duplicateThreshold', label: 'Anti-spam: msgs identicas consecutivas', type: 'number' },
+      { path: 'automod.spam.action', label: 'Anti-spam: acao', type: 'action' },
+      { path: 'automod.mentions.enabled', label: 'Mentions excessivas', type: 'toggle' },
+      { path: 'automod.mentions.maxMentions', label: 'Max. de mencoes por mensagem', type: 'number' },
+      { path: 'automod.links.enabled', label: 'Filtro de links', type: 'toggle' },
+      { path: 'automod.invites.enabled', label: 'Bloquear convites do Discord', type: 'toggle' },
+      { path: 'automod.profanity.enabled', label: 'Filtro de palavroes', type: 'toggle' },
+      { path: 'automod.caps.enabled', label: 'Filtro de MAIUSCULAS', type: 'toggle' },
+      { path: 'automod.caps.maxCapsPercent', label: 'Max. de % de maiusculas', type: 'number' },
+      { path: 'automod.zalgo.enabled', label: 'Filtro zalgo (texto corrompido)', type: 'toggle' },
+      { path: 'automod.emojiSpam.enabled', label: 'Filtro de spam de emoji', type: 'toggle' },
+      { path: 'automod.emojiSpam.maxEmojis', label: 'Max. de emojis por mensagem', type: 'number' },
+      { path: 'automod.attachments.enabled', label: 'Filtro de anexos', type: 'toggle' },
+      { path: 'automod.attachments.maxSizeMb', label: 'Tamanho max. de anexo (MB)', type: 'number' },
+      { path: 'automod.phishing.enabled', label: 'Anti-phishing (links de golpe)', type: 'toggle' },
+      { path: 'automod.newAccount.enabled', label: 'Gate de conta nova', type: 'toggle' },
+      { path: 'automod.newAccount.maxAgeDays', label: 'Conta mais nova que N dias ao entrar', type: 'number' },
+      { path: 'automod.newAccount.action', label: 'Conta nova: acao', type: 'newaccount' }
+    ] },
+  { id: 'security', icon: '🚨', title: 'Seguranca — anti-raid e anti-nuke',
+    fields: [
+      { path: 'security.antiRaid.enabled', label: 'Anti-raid', type: 'toggle' },
+      { path: 'security.antiRaid.joins', label: 'Anti-raid: entradas para considerar raid', type: 'number' },
+      { path: 'security.antiRaid.windowSec', label: 'Anti-raid: janela (segundos)', type: 'number' },
+      { path: 'security.antiRaid.action', label: 'Anti-raid: acao', type: 'raidaction' },
+      { path: 'security.antiRaid.lockdownMs', label: 'Duracao do lockdown automatico (ms)', type: 'number' },
+      { path: 'security.antiNuke.enabled', label: 'Anti-nuke', type: 'toggle' },
+      { path: 'security.antiNuke.channelDeletes', label: 'Anti-nuke: delecoes de canal', type: 'number' },
+      { path: 'security.antiNuke.roleDeletes', label: 'Anti-nuke: delecoes de cargo', type: 'number' },
+      { path: 'security.antiNuke.memberBans', label: 'Anti-nuke: bans em massa', type: 'number' },
+      { path: 'security.antiNuke.memberKicks', label: 'Anti-nuke: kicks em massa', type: 'number' },
+      { path: 'security.antiNuke.windowSec', label: 'Anti-nuke: janela (segundos)', type: 'number' },
+      { path: 'security.antiNuke.action', label: 'Anti-nuke: acao', type: 'nukeaction' }
+    ] },
+  { id: 'strikes', icon: '⚡', title: 'Sistema de strikes (escalonamento automatico)',
+    fields: [
+      { path: 'strikes.timeoutAt', label: 'Strikes para timeout automatico', type: 'number' },
+      { path: 'strikes.kickAt', label: 'Strikes para kick automatico', type: 'number' },
+      { path: 'strikes.banAt', label: 'Strikes para ban automatico', type: 'number' },
+      { path: 'strikes.timeoutDurationMs', label: 'Duracao do timeout automatico (ms)', type: 'number' }
+    ] },
+  { id: 'verification', icon: '✅', title: 'Verificacao de novos membros',
+    fields: [
+      { path: 'verification.enabled', label: 'Exigir verificacao por botao', type: 'toggle' },
+      { path: 'verification.roleGranted', label: 'Entregar cargo verificado', type: 'toggle' },
+      { path: 'verification.message', label: 'Mensagem do painel', type: 'text' }
+    ] },
+  { id: 'logging', icon: '📋', title: 'Logs de eventos',
+    fields: [
+      { path: 'logging.messageDeletes', label: 'Log de mensagens deletadas', type: 'toggle' },
+      { path: 'logging.messageEdits', label: 'Log de mensagens editadas', type: 'toggle' },
+      { path: 'logging.memberJoins', label: 'Log de entradas', type: 'toggle' },
+      { path: 'logging.memberLeaves', label: 'Log de saidas', type: 'toggle' },
+      { path: 'logging.memberRoles', label: 'Log de mudancas de cargo', type: 'toggle' },
+      { path: 'logging.voice', label: 'Log de voz', type: 'toggle' }
+    ] }
+];
+
+const ACTIONS = ['delete', 'warn', 'timeout', 'kick', 'ban', 'none'];
+const ACT_LABELS = { delete:'Deletar msg', warn:'Advertir', timeout:'Timeout', kick:'Expulsar', ban:'Banir', none:'Apenas logar' };
+const RAID_ACTIONS = ['lockdown', 'quarantine', 'none'];
+const NUKE_ACTIONS = ['quarantine', 'kick', 'ban'];
+const LOG_TYPES = { messageDelete:'🗑️ msg deletada', messageEdit:'✏️ msg editada', automodHit:'🤖 automod', moderation:'🛠️ moderacao', raid:'🚨 raid', nuke:'💣 nuke', memberJoin:'👋 entrada', memberLeave:'👋 saida', logTamper:'🛡️ log apagado' };
+
+let state = { authed:false, guildId:null, guilds:[], channels:[], roles:[], config:null, section:'overview', logs:[] };
+
+// ----- API helpers -----
+async function api(url, opts={}) {
+  const res = await fetch(url, { headers: { 'Content-Type': 'application/json' }, ...opts });
+  const data = await res.json().catch(() => ({}));
+  if (res.status === 401 && !url.includes('login')) { renderLogin(); throw new Error('unauth'); }
+  return data;
+}
+const getJSON = (u) => api(u);
+const postJSON = (u, body) => api(u, { method:'POST', body: JSON.stringify(body) });
+
+function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+
+// ----- Render -----
+function renderLogin(msg='') {
+  $('#app').innerHTML = `
+    <div class="login">
+      <h1>🛡️ PingHost | Moderação</h1>
+      <p class="sub">Acesso ao painel de configuração</p>
+      <input id="pass" type="password" placeholder="Senha do dashboard">
+      <button class="btn" onclick="doLogin()">Entrar</button>
+      <div class="err" id="lerr">${esc(msg)}</div>
+    </div>`;
+}
+
+async function doLogin() {
+  const pass = $('#pass').value;
+  const r = await api('/api/login', { method:'POST', body: JSON.stringify({ password: pass }) }).catch(()=>null);
+  if (r && r.ok) { state.authed = true; await init(); }
+  else renderLogin('Senha incorreta.');
+}
+
+function navHtml() {
+  return `
+    <a data-s="overview" class="${state.section==='overview'?'active':''}" href="#">📊 Visão geral</a>
+    <a data-s="channels" class="${state.section==='channels'?'active':''}" href="#">🔧 Canais e Cargos</a>
+    <a data-s="automod" class="${state.section==='automod'?'active':''}" href="#">🛡️ Automod</a>
+    <a data-s="security" class="${state.section==='security'?'active':''}" href="#">🚨 Segurança</a>
+    <a data-s="strikes" class="${state.section==='strikes'?'active':''}" href="#">⚡ Strikes</a>
+    <a data-s="verification" class="${state.section==='verification'?'active':''}" href="#">✅ Verificação</a>
+    <a data-s="logging" class="${state.section==='logging'?'active':''}" href="#">📋 Logs</a>
+    <a data-s="logs" class="${state.section==='logs'?'active':''}" href="#">🕘 Eventos recentes</a>
+    <a href="#" onclick="logout()" style="color:var(--red)">🚪 Sair</a>`;
+}
+
+function overviewHtml(s) {
+  const ld = state.lockdownActive;
+  return `
+    <div class="statusbar">
+      <div class="stat"><div class="v">${esc(s.tag||'-')}</div><div class="l">Bot online</div></div>
+      <div class="stat"><div class="v">${s.guilds}</div><div class="l">Servidores</div></div>
+      <div class="stat"><div class="v">${s.members}</div><div class="l">Membros</div></div>
+      <div class="stat"><div class="v">${s.version}</div><div class="l">Versão</div></div>
+    </div>
+    <div class="panel"><h2>🚨 Controle rápido</h2><div class="body">
+      <p class="sub" style="margin-bottom:10px">Ações de incidente executadas imediatamente no servidor selecionado.</p>
+      <button class="btn red" onclick="lockdown('on')" ${ld?'disabled' : ''}>${ld?'🔒 Lockdown ATIVO':'🔒 Ativar lockdown'}</button>
+      <button class="btn green" onclick="lockdown('off')" style="margin-left:8px">🔓 Liberar lockdown</button>
+      <span id="ldmsg" class="sub"></span>
+    </div></div>
+    <div class="panel"><h2>🤖 Automatizações ativas</h2><div class="body">
+      <p class="sub" style="margin-bottom:10px">Todas rodam sozinhas, sem precisar configurar:</p>
+      <table>
+        <tr><th>Proteção</th><th>O que faz</th><th>Status</th></tr>
+        <tr><td>Anti-raid</td><td>Entrada em massa → lockdown/quarentena automático</td><td><span class="tag tag-moderation">${cfgv('security.antiRaid.enabled')?'✅ ativo':'⛔ off'}</span></td></tr>
+        <tr><td>Anti-nuke</td><td>Deleção em massa de canais/cargos, bans/kicks → ação automática</td><td><span class="tag tag-moderation">${cfgv('security.antiNuke.enabled')?'✅ ativo':'⛔ off'}</span></td></tr>
+        <tr><td>Anti-phishing</td><td>Domínios de golpe, links disfarçados e padrões de scam</td><td><span class="tag tag-automodHit">${cfgv('automod.phishing.enabled')?'✅ ativo':'⛔ off'}</span></td></tr>
+        <tr><td>Anti-spam</td><td>Taxa de mensagens + duplicatas + cooldown anti-cascata</td><td><span class="tag tag-automodHit">${cfgv('automod.spam.enabled')?'✅ ativo':'⛔ off'}</span></td></tr>
+        <tr><td>Filtros de mensagem</td><td>Palavrões, mentions, links, convites, MAIÚSCULAS, zalgo, emoji, anexos</td><td><span class="tag tag-automodHit">${cfgv('automod.enabled')?'✅ ativo':'⛔ off'}</span></td></tr>
+        <tr><td>Strikes</td><td>Advertências escalam sozinhas: timeout → kick → ban</td><td><span class="tag tag-moderation">✅ ativo</span></td></tr>
+      </table>
+    </div></div>`;
+}
+
+function cfgv(path){ return path.split('.').reduce((o,k)=>o&&o[k]!==undefined?o[k]:undefined, state.config); }
+function setv(path, v){ const k=path.split('.'); let o=state.config; for(let i=0;i<k.length-1;i++) o=o[k[i]]; o[k[k.length-1]]=v; }
+
+function fieldRow(f) {
+  const val = cfgv(f.path);
+  let input = '';
+  const label = `<label>${esc(f.label)}</label>`;
+  if (f.type === 'toggle') {
+    input = `<label class="switch"><input type="checkbox" data-p="${f.path}" ${val?'checked':''} onchange="setv(this.dataset.p,this.checked)"><span class="slider"></span></label>`;
+  } else if (f.type === 'number') {
+    input = `<input type="number" data-p="${f.path}" value="${esc(val)}" onchange="setv(this.dataset.p, parseInt(this.value)||0)">`;
+  } else if (f.type === 'text') {
+    input = `<input type="text" data-p="${f.path}" value="${esc(val)}" onchange="setv(this.dataset.p, this.value)" style="min-width:320px">`;
+  } else if (f.type === 'channel') {
+    input = `<select data-p="${f.path}" onchange="setv(this.dataset.p, this.value||null)" class="channel"><option value="">— não definido —</option>${state.channels.map(c=>`<option value="${c.id}" ${val===c.id?'selected':''}>${esc(c.parent?c.parent+' / ':'')}${esc(c.name)}</option>`).join('')}</select>`;
+  } else if (f.type === 'role') {
+    input = `<select data-p="${f.path}" onchange="setv(this.dataset.p, this.value||null)" class="channel"><option value="">— não definido —</option>${state.roles.map(r=>`<option value="${r.id}" ${val===r.id?'selected':''}>${esc(r.name)}</option>`).join('')}</select>`;
+  } else if (f.type === 'action') {
+    input = `<select data-p="${f.path}" onchange="setv(this.dataset.p, this.value)">${ACTIONS.map(a=>`<option value="${a}" ${val===a?'selected':''}>${ACT_LABELS[a]}</option>`).join('')}</select>`;
+  } else if (f.type === 'raidaction') {
+    input = `<select data-p="${f.path}" onchange="setv(this.dataset.p, this.value)">${RAID_ACTIONS.map(a=>`<option value="${a}" ${val===a?'selected':''}>${a}</option>`).join('')}</select>`;
+  } else if (f.type === 'nukeaction') {
+    input = `<select data-p="${f.path}" onchange="setv(this.dataset.p, this.value)">${NUKE_ACTIONS.map(a=>`<option value="${a}" ${val===a?'selected':''}>${a}</option>`).join('')}</select>`;
+  } else if (f.type === 'newaccount') {
+    input = `<select data-p="${f.path}" onchange="setv(this.dataset.p, this.value)">${['timeout','kick','none'].map(a=>`<option value="${a}" ${val===a?'selected':''}>${a}</option>`).join('')}</select>`;
+  }
+  return `<div class="row">${label}${input}</div>`;
+}
+
+function sectionHtml(id) {
+  const sec = SECTIONS.find(s=>s.id===id);
+  if (!sec) return '';
+  return `<div class="panel"><h2>${sec.icon} ${esc(sec.title)}</h2><div class="body">${sec.fields.map(fieldRow).join('')}</div></div>
+    <div class="savebar"><button class="btn green" onclick="saveConfig()">💾 Salvar alterações</button><span class="msg" id="savemsg"></span></div>`;
+}
+
+function logsHtml() {
+  const rows = state.logs.length===0 ? '<div class="empty">Nenhum evento registrado ainda. Mensagens deletadas, editadas, ações de moderação e acionamentos do automod aparecem aqui em tempo real.</div>'
+    : state.logs.map(l=>{
+      const t = LOG_TYPES[l.type]||l.type;
+      const who = l.authorTag||l.userTag||(l.authorId?`<@${l.authorId}>`:'')||l.culpritId||'';
+      const detail = l.reason||(l.before&&l.after?`${esc(l.before).slice(0,80)} → ${esc(l.after).slice(0,80)}`:'')||l.content||`${l.filter?l.filter+' · ':''}${l.action||''}`;
+      return `<tr><td><span class="tag tag-${l.type}">${t}</span></td><td>${esc(who)}</td><td>${l.channelName?esc('#')+esc(l.channelName):''}</td><td>${esc(detail).slice(0,160)}</td><td class="mono">${new Date(l.time).toLocaleTimeString('pt-BR')}</td></tr>`;
+    }).join('');
+  return `<div class="panel"><h2>🕘 Eventos recentes (em memória)</h2><div class="body">
+    <div style="margin-bottom:10px">
+      <select id="logfilter" onchange="loadLogs()"><option value="">Todos</option>${Object.entries(LOG_TYPES).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select>
+      <button class="btn sm gray" onclick="loadLogs()">Atualizar</button>
+    </div>
+    <table><tr><th>Evento</th><th>Quem</th><th>Canal</th><th>Detalhe</th><th>Hora</th></tr>${rows}</table>
+  </div></div>`;
+}
+
+function render() {
+  if (!state.authed) return;
+  const s = SECTIONS.find(x=>x.id===state.section);
+  let content = '';
+  if (state.section==='overview') content = overviewHtml(state.status);
+  else if (state.section==='logs') content = logsHtml();
+  else content = sectionHtml(state.section);
+  $('#app').innerHTML = `
+    <div class="wrap">
+      <aside class="sidebar">
+        <div class="brand">🛡️ PingHost | Moderação<small>Dashboard de configuração</small></div>
+        <nav class="nav">${navHtml()}</nav>
+      </aside>
+      <div class="main">
+        <h1>${s? s.icon+' '+s.title : 'Visão geral'}</h1>
+        <div class="sub">Servidor: ${guildName()}</div>
+        <div class="guildsel">
+          <select id="guild" onchange="changeGuild(this.value)" style="min-width:240px">
+            ${state.guilds.map(g=>`<option value="${g.id}" ${state.guildId===g.id?'selected':''}>${esc(g.name)} (${g.memberCount})</option>`).join('')}
+          </select>
+        </div>
+        ${content}
+      </div>
+    </div>`;
+  document.querySelectorAll('.nav a[data-s]').forEach(a=>a.onclick=(e)=>{e.preventDefault(); state.section=a.dataset.s; render();});
+}
+
+function guildName(){ const g=state.guilds.find(x=>x.id===state.guildId); return g?g.name:''; }
+
+// ----- Acoes -----
+async function saveConfig() {
+  const r = await postJSON(`/api/guilds/${state.guildId}/config`, state.config);
+  const m = $('#savemsg'); if (m) { m.textContent = '✅ Alterações salvas!'; setTimeout(()=>m.textContent='',3000); }
+}
+
+async function loadLogs() {
+  const t = $('#logfilter') ? $('#logfilter').value : '';
+  state.logs = await getJSON(`/api/guilds/${state.guildId}/logs${t?`?type=${t}`:''}`);
+  render();
+}
+
+async function lockdown(a) {
+  const r = await postJSON(`/api/guilds/${state.guildId}/lockdown`, { action:a });
+  const m = $('#ldmsg');
+  if (m) m.textContent = a==='on' ? `🔒 Lockdown ativado em ${r.channels||0} canais` : `🔓 Lockdown liberado (${r.released||0} canais)`;
+  await refreshStatus();
+}
+
+// ----- Init -----
+async function refreshStatus() {
+  state.status = await getJSON('/api/status');
+  state.lockdownActive = state.status.lockdownActive;
+}
+
+async function changeGuild(id) {
+  state.guildId = id;
+  const [opts, config, logs] = await Promise.all([
+    getJSON(`/api/guilds/${id}/options`), getJSON(`/api/guilds/${id}/config`), getJSON(`/api/guilds/${id}/logs`)
+  ]);
+  state.channels = opts.channels; state.roles = opts.roles;
+  state.config = config; state.logs = logs;
+  render();
+}
+
+async function init() {
+  const status = await getJSON('/api/status');
+  if (!status.authenticated) return renderLogin();
+  state.status = status;
+  state.guilds = await getJSON('/api/guilds');
+  if (state.guilds.length===0) { $('#app').innerHTML='<div class="login"><h1>O bot não está em nenhum servidor.</h1></div>'; return; }
+  state.guildId = state.guilds[0].id;
+  await changeGuild(state.guildId);
+}
+
+function logout(){ postJSON('/api/logout',{}); state.authed=false; renderLogin(); }
+
+// bootstrap
+(async () => {
+  const status = await getJSON('/api/status').catch(()=>({}));
+  if (status.passwordSet===false) {
+    $('#app').innerHTML = '<div class="login"><h1>Dashboard desativado</h1><p class="sub">Defina DASHBOARD_PASSWORD no .env e reinicie o bot.</p></div>';
+    return;
+  }
+  await init();
+})();
+</script>
+</body>
+</html>
